@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Absensi Kamera</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  :root {
+    --biru: #2f5be8; --biru-tua: #1a37a0; --judul: #1f3fbf; --teks: #34416b; --redup: #6f7cab;
+    --kolom: #eef0f9; --ok: #22a55a; --ok-tua: #137a3d; --telat: #f09a14; --telat-tua: #b56f00;
+    --dup: #f2cf45; --dup-tua: #b89a14; --gagal: #e04b4b; --gagal-tua: #a82a2a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 16px 14px 40px; color: var(--teks);
+    font-family: "Nunito", "Segoe UI", system-ui, sans-serif;
+    background: linear-gradient(165deg, #7b92f0, #4f68dc 50%, #3a4ec4);
+  }
+  .wadah { width: 100%; max-width: 480px; margin: 0 auto; }
+  .kartu {
+    background: linear-gradient(180deg, #fff, #eef1fc); border-radius: 30px; padding: 18px;
+    box-shadow: inset 0 4px 0 #fff, 0 10px 0 -2px #c9d1f2, 0 24px 40px rgba(20,30,110,.4); margin-bottom: 24px;
+  }
+  h1 { margin: 0 0 4px; text-align: center; font-size: 1.9rem; font-weight: 900; color: var(--judul); }
+  .sub { margin: 0 0 14px; text-align: center; font-weight: 700; color: var(--redup); }
+  input {
+    width: 100%; height: 56px; padding: 0 20px; font: 800 1.25rem system-ui, sans-serif; text-align: center;
+    color: var(--judul); border: 0; border-radius: 40px; background: var(--kolom);
+    box-shadow: inset 0 3px 6px rgba(80,95,160,.25), 0 2px 0 #fff;
+  }
+  input:focus { outline: 3px solid rgba(47,91,232,.45); }
+  button {
+    width: 100%; padding: 15px; margin-top: 14px; font: 900 1.25rem system-ui, sans-serif; color: #fff; cursor: pointer;
+    border: 0; border-radius: 40px; background: linear-gradient(180deg, #4d7bff, var(--biru) 55%, #2347c8);
+    box-shadow: 0 8px 0 var(--biru-tua), 0 16px 22px rgba(30,60,200,.4), inset 0 2px 2px rgba(255,255,255,.45);
+  }
+  button:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 3px 0 var(--biru-tua); }
+  button:disabled { opacity: .65; }
+  .galat { color: var(--gagal-tua); font-weight: 800; min-height: 1.3em; margin: 10px 0 0; text-align: center; }
+  .catatan { color: #eef1ff; font-weight: 700; font-size: .85rem; text-align: center; margin: 0 0 8px; }
+  .sembunyi { display: none; }
+
+  #reader { width: 100%; border-radius: 22px; overflow: hidden; background: #0b1226; min-height: 220px; }
+  #hasil {
+    text-align: center; padding: 22px 14px; border-radius: 28px; margin-bottom: 24px; min-height: 130px;
+    display: flex; flex-direction: column; justify-content: center; gap: 4px; color: var(--judul);
+    background: linear-gradient(180deg, #fff, #e9eefc); box-shadow: inset 0 4px 0 #fff, 0 8px 0 #c9d1f2, 0 20px 30px rgba(20,30,110,.35);
+  }
+  #hasil .besar { font-size: 1.8rem; font-weight: 900; line-height: 1.15; }
+  #hasil .sedang { font-size: 1.1rem; font-weight: 800; }
+  #hasil.sukses, #hasil.terlambat, #hasil.gagal { color: #fff; text-shadow: 0 2px 3px rgba(0,0,0,.25); }
+  #hasil.sukses { background: linear-gradient(180deg, #43c97a, var(--ok)); box-shadow: 0 8px 0 var(--ok-tua), 0 20px 30px rgba(0,60,20,.35); }
+  #hasil.terlambat { background: linear-gradient(180deg, #ffb84a, var(--telat)); box-shadow: 0 8px 0 var(--telat-tua), 0 20px 30px rgba(90,50,0,.35); }
+  #hasil.duplikat { background: linear-gradient(180deg, #ffe680, var(--dup)); color: #3a2f00; box-shadow: 0 8px 0 var(--dup-tua), 0 20px 30px rgba(80,60,0,.3); }
+  #hasil.gagal { background: linear-gradient(180deg, #ff7676, var(--gagal)); box-shadow: 0 8px 0 var(--gagal-tua), 0 20px 30px rgba(90,0,0,.35); }
+  .judul-kecil { font-weight: 900; color: var(--judul); }
+  ul { list-style: none; margin: 6px 0 0; padding: 0; }
+  li { display: flex; justify-content: space-between; gap: 8px; padding: 8px 2px; border-bottom: 2px dashed #dfe4f6; font-weight: 700; font-size: .92rem; }
+  li:last-child { border-bottom: 0; }
+  .tag { font-weight: 900; white-space: nowrap; }
+  .t-sukses { color: var(--ok-tua); } .t-terlambat { color: var(--telat-tua); }
+  .t-duplikat { color: #8a6f00; } .t-gagal { color: var(--gagal-tua); }
+</style>
+</head>
+<body>
+<div class="wadah">
+
+  <!-- Layar 1: PIN kamera -->
+  <div id="layarMulai" class="kartu">
+    <h1>Absensi Kamera</h1>
+    <p class="sub">Masukkan PIN kamera untuk memulai</p>
+    <input type="password" id="pin" placeholder="PIN kamera" autocomplete="off" inputmode="numeric">
+    <button id="btnMulai">Mulai Absensi</button>
+    <div class="galat" id="galatPin"></div>
+  </div>
+
+  <!-- Layar 2: kamera -->
+  <div id="layarScan" class="sembunyi">
+    <div class="kartu"><div id="reader"></div></div>
+    <div id="hasil"><div class="besar">Arahkan kamera ke kartu</div></div>
+    <div class="kartu">
+      <div class="judul-kecil">Scan terakhir</div>
+      <ul id="riwayat"></ul>
+    </div>
+    <p class="catatan">Jangan tutup halaman ini selama absensi berlangsung.</p>
+  </div>
+</div>
+
+<script>
+  // ===== WAJIB DIISI: URL Web App Apps Script (yang berakhiran /exec) =====
+  var URL_SERVER = 'https://script.google.com/macros/s/AKfycbyH83VCxUW4CQ_0bYswqOjMqRBZyuT_4P9MetVHb-UaDGQtr6Mi8RK17NBllVcgPM-ylg/exec';
+  // ========================================================================
+
+  var pin = '';
+  var audioCtx = null;
+  var antrian = [];
+  var sibuk = false;
+  var terakhir = { kode: '', waktu: 0 };
+  var timerReset = null;
+  var pemindai = null;
+
+  function el(id) { return document.getElementById(id); }
+
+  // ---------------- Komunikasi ke Apps Script ----------------
+  function kirim(data) {
+    return fetch(URL_SERVER, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(data),
+      redirect: 'follow'
+    }).then(function (r) { return r.json(); });
+  }
+
+  // ---------------- Bunyi dan getar ----------------
+  function nada(freq, mulai, durasi, tipe) {
+    var o = audioCtx.createOscillator();
+    var g = audioCtx.createGain();
+    o.type = tipe || 'sine';
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, mulai);
+    g.gain.exponentialRampToValueAtTime(0.4, mulai + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, mulai + durasi);
+    o.connect(g);
+    g.connect(audioCtx.destination);
+    o.start(mulai);
+    o.stop(mulai + durasi + 0.02);
+  }
+
+  function bunyi(jenis) {
+    if (audioCtx) {
+      var t = audioCtx.currentTime;
+      if (jenis === 'sukses')         { nada(1400, t, 0.15); }
+      else if (jenis === 'terlambat') { nada(1000, t, 0.12); nada(1400, t + 0.17, 0.12); }
+      else if (jenis === 'duplikat')  { nada(750, t, 0.1); nada(750, t + 0.17, 0.1); }
+      else                            { nada(300, t, 0.6, 'sawtooth'); }
+    }
+    if (navigator.vibrate) {
+      navigator.vibrate(jenis === 'sukses' ? 80 : (jenis === 'gagal' ? 400 : [80, 60, 80]));
+    }
+  }
+
+  // ---------------- Layar PIN ----------------
+  function mulai() {
+    var p = el('pin').value.trim();
+    el('galatPin').textContent = '';
+    if (!p) { el('galatPin').textContent = 'Masukkan PIN kamera.'; return; }
+    if (URL_SERVER.indexOf('GANTI') === 0) {
+      el('galatPin').textContent = 'URL_SERVER di file ini belum diisi.';
+      return;
+    }
+
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    var tombol = el('btnMulai');
+    tombol.disabled = true;
+    tombol.textContent = 'Memeriksa...';
+
+    kirim({ aksi: 'cek', pin: p })
+      .then(function (h) {
+        tombol.disabled = false;
+        tombol.textContent = 'Mulai Absensi';
+        if (h && h.ok) {
+          pin = p;
+          el('layarMulai').classList.add('sembunyi');
+          el('layarScan').classList.remove('sembunyi');
+          nyalakanKamera();
+        } else {
+          el('galatPin').textContent = (h && h.pesan) || 'PIN tidak diterima.';
+        }
+      })
+      .catch(function (err) {
+        tombol.disabled = false;
+        tombol.textContent = 'Mulai Absensi';
+        el('galatPin').textContent = 'Gagal terhubung ke server. Periksa URL dan koneksi internet.';
+      });
+  }
+
+  el('btnMulai').addEventListener('click', mulai);
+  el('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') mulai(); });
+
+  // ---------------- Kamera ----------------
+  function nyalakanKamera() {
+    var F = Html5QrcodeSupportedFormats;
+    pemindai = new Html5Qrcode('reader', {
+      formatsToSupport: [F.QR_CODE, F.CODE_128, F.CODE_39, F.EAN_13, F.EAN_8, F.UPC_A, F.ITF],
+      experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+      verbose: false
+    });
+    pemindai.start(
+      { facingMode: 'environment' },
+      {
+        fps: 10,
+        qrbox: function (w, h) {
+          var lebar = Math.floor(Math.min(w, 420) * 0.85);
+          return { width: lebar, height: Math.floor(lebar * 0.6) };
+        }
+      },
+      aksiTerbaca,
+      function () { /* frame tanpa kode: abaikan */ }
+    ).catch(function (err) {
+      tampilHasil('gagal', 'Kamera tidak bisa dibuka',
+                  'Izinkan akses kamera di browser, lalu muat ulang halaman.');
+    });
+  }
+
+  function aksiTerbaca(teks) {
+    var kini = Date.now();
+    // Kode yang sama dianggap satu scan, selama masih terlihat atau baru hilang < 5 detik.
+    var sama = (teks === terakhir.kode && kini - terakhir.waktu < 5000);
+    terakhir = { kode: teks, waktu: kini };
+    if (sama) return;
+    antrian.push(teks);
+    proses();
+  }
+
+  function proses() {
+    if (sibuk || antrian.length === 0) return;
+    sibuk = true;
+    var kode = antrian.shift();
+    tampilHasil('proses', 'Memproses ' + kode + '...', '');
+
+    kirim({ aksi: 'scan', pin: pin, kode: kode })
+      .then(function (h) {
+        sibuk = false;
+        selesai(kode, h || { ok: false, kode: 'ERROR', pesan: 'Tidak ada jawaban dari server.' });
+        proses();
+      })
+      .catch(function () {
+        sibuk = false;
+        selesai(kode, { ok: false, kode: 'ERROR', pesan: 'Gagal terhubung ke server.' });
+        proses();
+      });
+  }
+
+  function selesai(kode, h) {
+    var jenis;
+    if (h.ok) jenis = (h.status === 'Terlambat') ? 'terlambat' : 'sukses';
+    else if (h.kode === 'DUPLIKAT') jenis = 'duplikat';
+    else jenis = 'gagal';
+
+    bunyi(jenis);
+
+    if (h.ok) tampilHasil(jenis, h.nama, (h.kelas || '') + ' - ' + h.status + ' (' + h.jam + ')');
+    else if (h.nama) tampilHasil(jenis, h.nama, h.pesan);
+    else tampilHasil(jenis, 'Tidak berhasil', h.pesan);
+
+    tambahRiwayat(jenis, h.nama || kode, h.ok ? h.status : (h.kode || 'GAGAL'));
+
+    clearTimeout(timerReset);
+    timerReset = setTimeout(function () {
+      if (antrian.length === 0 && !sibuk) tampilHasil('proses', 'Arahkan kamera ke kartu', '');
+    }, 4000);
+  }
+
+  function tampilHasil(kelas, besar, sedang) {
+    var kotak = el('hasil');
+    kotak.className = kelas;
+    kotak.textContent = '';
+    var a = document.createElement('div');
+    a.className = 'besar';
+    a.textContent = besar;
+    kotak.appendChild(a);
+    if (sedang) {
+      var b = document.createElement('div');
+      b.className = 'sedang';
+      b.textContent = sedang;
+      kotak.appendChild(b);
+    }
+  }
+
+  function tambahRiwayat(jenis, nama, ket) {
+    var daftar = el('riwayat');
+    var li = document.createElement('li');
+    var kiri = document.createElement('span');
+    kiri.textContent = new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' }) + '  ' + nama;
+    var kanan = document.createElement('span');
+    kanan.className = 'tag t-' + jenis;
+    kanan.textContent = ket;
+    li.appendChild(kiri);
+    li.appendChild(kanan);
+    daftar.insertBefore(li, daftar.firstChild);
+    while (daftar.children.length > 10) daftar.removeChild(daftar.lastChild);
+  }
+
+  el('pin').focus();
+</script>
+</body>
+</html>
